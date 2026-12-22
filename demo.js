@@ -1403,6 +1403,8 @@ function collectSchedule_(now) {
     return { json: async function () { return JSON.parse(out); } };
   };
 
+  window.demoNow = function () { return Date.now(); };
+
   window.demoReset = function () {
     try {
       Object.keys(window.localStorage).forEach(function (k) { if (k.indexOf(PREFIX) === 0) window.localStorage.removeItem(k); });

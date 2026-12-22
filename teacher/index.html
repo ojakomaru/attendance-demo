@@ -97,7 +97,7 @@ var ERRORS = {
   notLecturer: 'この操作はできません。スタッフに連絡してください。',
   class: 'このクラスは選べません。画面を閉じて、もう一度開いてください。',
   date: '日付を確かめてください。画面を開いたまま日が変わったときは、開き直してください。',
-  past: '過去の日付は選べません。',
+  past: '過去の日付は選べません。体験版は、金曜の午後3時から日曜までは翌週として動くので、翌週からの日付を選んでください。',
   deadline: '締め切りを過ぎています。スタッフに連絡してください。',
   closed: '締め切りました。直すときはスタッフに連絡してください。',
   cancelled: 'このアンケートは取り消し済みです。画面を開き直してください。',
@@ -121,7 +121,7 @@ function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return '&#
 function off() { return sending ? ' disabled' : ''; }
 
 function addDays(date, n) { return new Date(Date.parse(date + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10); }
-function today() { return new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10); }
+function today() { return new Date(window.demoNow() + 9 * 3600000).toISOString().slice(0, 10); }
 function dayLabel(date) {
   var p = date.split('-').map(Number);
   return p[1] + '/' + p[2] + '（' + DAYS[new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay()] + '）';
