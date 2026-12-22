@@ -63,6 +63,7 @@ textarea { resize: vertical; }
 textarea[readonly] { background: var(--color-surface-soft); font-size: var(--text-s); margin-top: var(--space-3); }
 .btn { display: block; width: 100%; min-height: var(--tap-min); margin-top: var(--space-3); font: inherit; font-weight: bold; border-radius: var(--radius-pill); border: var(--border-w) solid var(--color-primary); background: var(--color-primary); color: var(--color-bg); }
 .btn.sub { background: transparent; color: var(--color-primary); }
+.btn.close { margin-top: var(--space-5); }
 .btn:disabled, .link:disabled { opacity: 0.5; }
 .links { display: flex; flex-wrap: wrap; gap: var(--space-4); margin-top: var(--space-2); }
 .link { min-height: var(--tap-min); padding: 0; font: inherit; font-size: var(--text-s); background: none; border: 0; color: var(--color-link); text-decoration: underline; }
@@ -94,8 +95,8 @@ var DAYS = ['日', '月', '火', '水', '木', '金', '土'];
 var ANSWER = { yes: '出席', no: '欠席' }; // 受け口に送る値
 var ANSWER_LABEL = { '出席': '出る', '欠席': '休む' };
 var ERRORS = {
-  network: '送れませんでした。もう一度ためしてください。',
-  error: '送れませんでした。もう一度ためしてください。続くときはスタッフに連絡してください。',
+  network: '送信できませんでした。もう一度ためしてください。',
+  error: '送信できませんでした。もう一度ためしてください。続くときはスタッフに連絡してください。',
   auth: 'LINE の確認ができませんでした。画面を閉じて、もう一度開いてください。',
   notLecturer: 'この操作はできません。スタッフに連絡してください。',
   class: 'このクラスは選べません。画面を閉じて、もう一度開いてください。',
@@ -234,6 +235,9 @@ function render() {
   else if (view === 'notLecturer') app.innerHTML = '<div class="state"><p>この画面は、講師とアシスタントが使います。使えないときはスタッフに連絡してください。</p></div>';
   else app.innerHTML = '<div class="state"><p>' + (view === 'auth' ? 'LINE の確認ができませんでした。' : '読み込めませんでした。') +
     '</p><button type="button" class="btn" data-do="retry">もう一度</button></div>';
+  if (quiet(function () { return liff.isInClient(); })) {
+    app.insertAdjacentHTML('beforeend', '<button type="button" class="btn sub close" id="close" data-do="close"' + off() + '>画面を閉じる</button>');
+  }
   if (focused) { var el = document.getElementById(focused); if (el && !el.disabled) el.focus({ preventScroll: true }); }
 }
 
@@ -242,7 +246,7 @@ function say(text, error) { message = { text: text, error: !!error }; }
 
 async function send(body) {
   sending = true;
-  say('送っています…');
+  say('送信しています…');
   render();
   var res = await call(body);
   sending = false;
@@ -258,7 +262,7 @@ async function answer(i, choice) {
   var res = await send({ action: 'teacherAnswer', classId: lesson.classId, date: lesson.date, status: status });
   if (res) {
     lesson.mine = status;
-    say('送りました。' + lesson.className + ' ' + dayLabel(lesson.date) + '：' + ANSWER_LABEL[status]);
+    say('送信しました。' + lesson.className + ' ' + dayLabel(lesson.date) + '：' + ANSWER_LABEL[status]);
   } else if (message.text === ERRORS.closed) lesson.state = 'closed';
   render();
 }
@@ -346,6 +350,7 @@ document.addEventListener('click', function (e) {
   if (b.dataset.answer) { answer(Number(b.dataset.i), b.dataset.answer); return; }
   var k = b.dataset.k;
   switch (b.dataset.do) {
+    case 'close': quiet(function () { liff.closeWindow(); }); break;
     case 'create': create(); break;
     case 'show': shown = shown === k ? null : k; message = null; render(); break;
     case 'copy': copy(k); break;

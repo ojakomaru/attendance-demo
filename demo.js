@@ -1393,7 +1393,12 @@ function collectSchedule_(now) {
   window.ATTENDANCE_CONFIG = { apiUrl: 'demo:api', liffId: 'demo' };
   window.liff = {
     init: async function () {}, isLoggedIn: function () { return true; }, isInClient: function () { return true; },
-    login: function () {}, logout: function () {}, getIDToken: function () { return 'token:U-lecturer'; }
+    login: function () {}, logout: function () {}, getIDToken: function () { return 'token:U-lecturer'; },
+    closeWindow: function () {
+      var s = document.getElementById('status');
+      s.className = '';
+      s.textContent = '体験版では閉じません。LINE の中で使うときは、この画面が閉じます。';
+    }
   };
   var realFetch = window.fetch.bind(window);
   window.fetch = async function (url, opt) {

@@ -89,22 +89,21 @@ var T = {
   purpose:   ['We use your information to check attendance.', '{出欠|しゅっけつ}の{確認|かくにん}のために{使|つか}います。'],
   deadline:  ['Please answer by Friday 4:00 PM.', '{金曜日|きんようび}の{午後|ごご}{4時|よじ}までに{答|こた}えてください。'],
   loading:   ['Loading…', '{読|よ}み{込|こ}んでいます…'],
-  sending:   ['Sending…', '{送|おく}っています…'],
+  sending:   ['Sending…', '{送信|そうしん}しています…'],
   nameQ:     ['Your name', 'あなたの{名前|なまえ}'],
   whoQ:      ['Who is answering?', 'だれの{答|こた}えですか'],
   nameIs:    ['Name: {n}', '{名前|なまえ}：{n}'],
-  other:     ['Answer for another person', 'ほかの{人|ひと}の{答|こた}えを{送|おく}る'],
   back:      ['Back', 'もどる'],
   yes:       ['Attend', '{出席|しゅっせき}'],
   no:        ['Absent', 'お{休|やす}み'],
-  sent:      ['Sent. {n}: {a}', '{送|おく}りました。{n}：{a}'],
+  sent:      ['Sent. {n}: {a}', '{送信|そうしん}しました。{n}：{a}'],
   change:    ['To change your answer, tap the other button.', '{答|こた}えを{直|なお}すときは、もう{一方|いっぽう}のボタンを{押|お}してください。'],
   needName:  ['Please enter your name.', '{名前|なまえ}を{入|い}れてください。'],
   needPick:  ['Please choose a name.', '{名前|なまえ}を{選|えら}んでください。'],
   badName:   ['Please check your name.', '{名前|なまえ}を{確|たし}かめてください。'],
   again:     ['Please enter your name again.', 'もう{一度|いちど}、{名前|なまえ}を{入|い}れてください。'],
   contact:   ['Please contact the staff.', 'スタッフに{連絡|れんらく}してください。'],
-  failed:    ['Could not send. Please try again.', '{送|おく}れませんでした。もう{一度|いちど}ためしてください。'],
+  failed:    ['Could not send. Please try again.', '{送信|そうしん}できませんでした。もう{一度|いちど}ためしてください。'],
   loadFail:  ['Could not load. Please try again.', '{読|よ}み{込|こ}めませんでした。もう{一度|いちど}ためしてください。'],
   retry:     ['Try again', 'もう{一度|いちど}'],
   closed:    ['Answers are closed.', '{締|し}め{切|き}りました'],
@@ -126,7 +125,7 @@ var info = null;        // クラス名・授業日・コメント
 var device = '';        // 端末の合言葉
 var people = [];        // この端末に覚えさせた名前
 var selected = '';
-var adding = false;     // 別の人の名前を入れる
+var adding = false;     // 名前を入れ直す（名簿にいないと断られたときなど）
 var typed = '';
 var sentBy = {};        // この画面を開いてから送った答え（名前ごと）
 var sending = false;
@@ -228,7 +227,6 @@ function formHtml() {
         return '<label class="check"><input type="radio" name="who" value="' + i + '"' + (name === selected ? ' checked' : '') + off() + '><span>' + esc(name) + '</span></label>';
       }).join('') + '</fieldset>';
     }
-    h += '<button type="button" class="link" data-do="other"' + off() + '>' + t('other') + '</button>';
   }
 
   var mine = needsName() ? '' : sentBy[selected];
@@ -339,7 +337,6 @@ document.addEventListener('click', function (e) {
   if (!b) return;
   if (b.id === 'lang') { lang = 1 - lang; quiet(function () { localStorage.setItem(LANG_KEY, String(lang)); }); render(); }
   else if (b.dataset.answer) send(b.dataset.answer);
-  else if (b.dataset.do === 'other') { adding = true; typed = ''; message = null; render(); document.getElementById('name').focus(); }
   else if (b.dataset.do === 'back') { adding = false; typed = ''; message = null; render(); }
   else if (b.dataset.do === 'retry') load();
 });
