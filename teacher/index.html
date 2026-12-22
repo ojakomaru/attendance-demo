@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; img-src 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>出欠（先生）</title>
+<style>
+
+:root {
+  color-scheme: light;
+  --app-cream: #F8F4F1; --app-white: #FFFFFF; --app-brown-900: #301D10; --app-brown-500: #625348;
+  --app-terracotta: #A34A21; --app-sienna: #7C492F; --app-blush: #F2E5E4; --app-teal: #417586;
+  --app-green: #3F7652; --app-darkred: #8B0000;
+  --color-bg: var(--app-cream); --color-surface: var(--app-white); --color-surface-soft: var(--app-blush);
+  --color-text: var(--app-brown-900); --color-text-muted: var(--app-brown-500); --color-heading: var(--app-terracotta);
+  --color-primary: var(--app-terracotta); --color-link: var(--app-sienna); --color-yes: var(--app-green);
+  --color-no: var(--app-teal); --color-error: var(--app-darkred);
+  --color-line-input: rgba(48, 29, 16, 0.6); --color-field: rgba(198, 190, 185, 0.5);
+  --font-body: "Avenir Next", Avenir, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, "Noto Sans JP", sans-serif;
+  --font-heading: "Cormorant Garamond", Georgia, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, "Noto Sans JP", serif;
+  --text-s: 0.875rem; --text-m: 1rem; --text-l: 1.25rem; --leading: 1.8; --leading-tight: 1.4;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 32px;
+  --radius-pill: 100px; --border-w: 1px; --border-w-select: 2px; --border-w-mark: 3px; --tap-min: 48px; --width-phone: 420px;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--color-bg); color: var(--color-text); font: var(--text-m)/var(--leading) var(--font-body); }
+#wrap { max-width: var(--width-phone); margin: 0 auto; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid var(--color-link); outline-offset: 2px; }
+header { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); }
+.logo { background: var(--color-surface); padding: var(--space-1) var(--space-2); }
+.logo img { display: block; height: 40px; }
+h1 { flex: 1; margin: 0; font: 600 var(--text-l)/var(--leading-tight) var(--font-heading); color: var(--color-heading); }
+main { padding: var(--space-2) var(--space-4) var(--space-6); }
+h2 { font: 600 var(--text-l)/var(--leading-tight) var(--font-heading); color: var(--color-heading); margin: var(--space-5) 0 var(--space-3); }
+#status:empty { display: none; }
+#status { position: sticky; top: 0; z-index: 1; background: var(--color-surface-soft); padding: var(--space-3) var(--space-4); margin-bottom: var(--space-3); font-weight: bold; overflow-wrap: anywhere; }
+#status.error { color: var(--color-error); }
+.tabs { display: flex; gap: var(--space-2); margin-bottom: var(--space-4); }
+.tabs button { flex: 1; min-height: var(--tap-min); font: inherit; font-weight: bold; background: transparent; color: var(--color-text); border: 0; border-bottom: var(--border-w-mark) solid transparent; }
+.tabs button[aria-pressed="true"] { color: var(--color-primary); border-bottom-color: var(--color-primary); }
+.card { background: var(--color-surface); border-top: var(--border-w-mark) solid var(--color-primary); padding: var(--space-4); margin-bottom: var(--space-4); }
+.card p { margin: 0; }
+.when { color: var(--color-text-muted); font-size: var(--text-s); }
+.class-name { font: 600 var(--text-l)/var(--leading-tight) var(--font-heading); overflow-wrap: anywhere; }
+.pair { display: flex; gap: var(--space-3); margin-top: var(--space-3); }
+.choice { flex: 1; min-height: 56px; font: inherit; font-size: var(--text-l); font-weight: bold; border-radius: var(--radius-pill); border: var(--border-w-select) solid; background: var(--color-surface); }
+.choice.yes { color: var(--color-yes); border-color: var(--color-yes); }
+.choice.no { color: var(--color-no); border-color: var(--color-no); }
+.choice.yes[aria-pressed="true"] { background: var(--color-yes); color: var(--app-white); }
+.choice.no[aria-pressed="true"] { background: var(--color-no); color: var(--app-white); }
+.choice:disabled { background: var(--color-field); border-color: transparent; color: var(--color-text-muted); }
+.choice:disabled[aria-pressed="true"] { border-color: var(--color-text-muted); color: var(--color-text); }
+label.field { display: block; margin: var(--space-3) 0 var(--space-1); font-weight: bold; }
+select, input[type="date"], textarea { width: 100%; min-height: var(--tap-min); font: inherit; color: inherit; padding: var(--space-2); background: var(--color-field); border: 0; border-bottom: var(--border-w) solid var(--color-line-input); border-radius: 0; }
+textarea { resize: vertical; }
+textarea[readonly] { background: var(--color-surface-soft); font-size: var(--text-s); margin-top: var(--space-3); }
+.btn { display: block; width: 100%; min-height: var(--tap-min); margin-top: var(--space-3); font: inherit; font-weight: bold; border-radius: var(--radius-pill); border: var(--border-w) solid var(--color-primary); background: var(--color-primary); color: var(--color-bg); }
+.btn.sub { background: transparent; color: var(--color-primary); }
+.btn:disabled, .link:disabled { opacity: 0.5; }
+.links { display: flex; flex-wrap: wrap; gap: var(--space-4); margin-top: var(--space-2); }
+.link { min-height: var(--tap-min); padding: 0; font: inherit; font-size: var(--text-s); background: none; border: 0; color: var(--color-link); text-decoration: underline; }
+.notice { background: var(--color-surface-soft); padding: var(--space-3) var(--space-4); font-size: var(--text-s); margin: 0 0 var(--space-3); }
+.hint { color: var(--color-text-muted); font-size: var(--text-s); margin: var(--space-2) 0; }
+.confirm { margin-top: var(--space-3) !important; font-weight: bold; color: var(--color-error); }
+.state { text-align: center; padding: var(--space-6) 0; }
+.demo { background: #301D10; color: #F8F4F1; font-size: 0.875rem; padding: 8px 16px; }
+.demo a { color: #F8F4F1; }
+</style>
+</head>
+<body>
+<div class="demo">体験版です。どこにも送られません。本物の名前は入れないでください。 <a href="../">入口へ / Menu</a></div>
+<div id="wrap">
+  <header>
+        <h1>出欠（先生）</h1>
+  </header>
+  <main>
+    <div id="status" role="status"></div>
+    <div id="app"></div>
+  </main>
+</div>
+<script src="../demo.js"></script>
+<script>
+'use strict';
+var CONFIG = window.ATTENDANCE_CONFIG || {};
+var COMMENT_MAX = 200;
+var DAYS = ['日', '月', '火', '水', '木', '金', '土'];
+var ANSWER = { yes: '出席', no: '欠席' }; // 受け口に送る値
+var ANSWER_LABEL = { '出席': '出る', '欠席': '休む' };
+var ERRORS = {
+  network: '送れませんでした。もう一度ためしてください。',
+  error: '送れませんでした。もう一度ためしてください。続くときはスタッフに連絡してください。',
+  auth: 'LINE の確認ができませんでした。画面を閉じて、もう一度開いてください。',
+  notLecturer: 'この操作はできません。スタッフに連絡してください。',
+  class: 'このクラスは選べません。画面を閉じて、もう一度開いてください。',
+  date: '日付を確かめてください。画面を開いたまま日が変わったときは、開き直してください。',
+  past: '過去の日付は選べません。',
+  deadline: '締め切りを過ぎています。スタッフに連絡してください。',
+  closed: '締め切りました。直すときはスタッフに連絡してください。',
+  cancelled: 'このアンケートは取り消し済みです。画面を開き直してください。',
+  comment: 'コメントは200字までです。',
+  forbidden: 'このアンケートは、作った人かスタッフだけが直せます。',
+  unknown: 'そのアンケートが見つかりません。画面を開き直してください。'
+};
+
+var view = 'loading';  // loading / home / loadFail / auth / notLecturer
+var home = null;       // teacherHome の返り
+var tab = 'answer';    // answer / url
+var sending = false;
+var message = null;    // { text, error }
+var form = { classId: '', date: '', comment: '' };
+var shown = null;      // 呼びかけの文を出している URL の k
+var editing = null;    // { k, comment }
+var confirming = null; // 取り消すかを確かめている URL の k
+
+function quiet(f) { try { return f(); } catch (e) { return null; } }
+function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+function off() { return sending ? ' disabled' : ''; }
+
+function addDays(date, n) { return new Date(Date.parse(date + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10); }
+function today() { return new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10); }
+function dayLabel(date) {
+  var p = date.split('-').map(Number);
+  return p[1] + '/' + p[2] + '（' + DAYS[new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay()] + '）';
+}
+
+async function call(body) {
+  var stop = new AbortController();
+  var timer = setTimeout(function () { stop.abort(); }, 30000);
+  try {
+    body.idToken = liff.getIDToken();
+    var res = await fetch(CONFIG.apiUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // 事前確認（プリフライト）を避ける
+      body: JSON.stringify(body),
+      signal: stop.signal
+    });
+    return await res.json();
+  } catch (e) {
+    return { ok: false, code: 'network' };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function answerHtml() {
+  if (!home.lessons.length) return '<p>答える授業がありません。</p>';
+  return '<p class="hint">出る・休むを押すと、その場で送ります。</p>' +
+    home.lessons.map(function (l, i) {
+      var open = l.state === 'open';
+      var h = '<div class="card"><p class="when">' + dayLabel(l.date) + '</p><p class="class-name">' + esc(l.className) + '</p>';
+      h += '<div class="pair">' + ['yes', 'no'].map(function (v) {
+        return '<button type="button" id="a' + i + v + '" class="choice ' + v + '" data-answer="' + v + '" data-i="' + i + '" aria-pressed="' + (l.mine === ANSWER[v]) + '"' +
+          (sending || !open ? ' disabled' : '') + '>' + ANSWER_LABEL[ANSWER[v]] + '</button>';
+      }).join('') + '</div>';
+      h += '<p class="hint">' + (open ? dayLabel(l.until) + ' 午後4時まで' : '締め切りました。直すときはスタッフに連絡してください。') + '</p>';
+      return h + '</div>';
+    }).join('');
+}
+
+
+function defaultDate(classId) {
+  var l = home.lessons.filter(function (x) { return x.classId === classId; })[0];
+  return !l ? '' : l.state === 'closed' ? addDays(l.date, 7) : l.date;
+}
+
+function messageBox(round) {
+  return '<textarea readonly rows="8" id="msg" aria-label="呼びかけの文">' + esc(round.message) + '</textarea>' +
+    '<button type="button" class="btn" id="copy" data-do="copy" data-k="' + round.k + '"' + off() + '>コピーする</button>' +
+    '<p><a href="' + esc(round.url) + '">生徒の画面で開いてみる（体験版）</a></p>';
+}
+
+function roundHtml(r) {
+  var h = '<div class="card"><p class="when">' + dayLabel(r.date) + '</p><p class="class-name">' + esc(r.className) + '</p>';
+  if (shown === r.k) h += messageBox(r);
+  if (editing && editing.k === r.k) {
+    h += '<label class="field" for="edit">コメント</label><textarea id="edit" rows="3" maxlength="' + COMMENT_MAX + '"' + off() + '>' + esc(editing.comment) + '</textarea>' +
+      '<button type="button" class="btn" id="save" data-do="save"' + off() + '>保存する</button>' +
+      '<button type="button" class="btn sub" data-do="stop"' + off() + '>やめる</button>';
+  }
+  if (confirming === r.k) {
+    h += '<p class="confirm">取り消すと、この回の生徒の回答も消えます。取り消しますか？</p>' +
+      '<button type="button" class="btn" id="yes-cancel" data-do="cancel" data-k="' + r.k + '"' + off() + '>取り消す</button>' +
+      '<button type="button" class="btn sub" data-do="stop"' + off() + '>やめる</button>';
+  }
+  h += '<div class="links"><button type="button" class="link" id="s' + r.k + '" data-do="show" data-k="' + r.k + '" aria-expanded="' + (shown === r.k) + '"' + off() + '>' +
+    (shown === r.k ? '文を閉じる' : '呼びかけの文') + '</button>';
+  if (r.canManage) {
+    h += '<button type="button" class="link" data-do="edit" data-k="' + r.k + '"' + off() + '>コメントを直す</button>' +
+      '<button type="button" class="link" data-do="ask" data-k="' + r.k + '"' + off() + '>取り消す</button>';
+  }
+  return h + '</div></div>';
+}
+
+function urlHtml() {
+  var h = '';
+  if (home.canCreate) {
+    h += '<label class="field" for="class">クラス</label><select id="class"' + off() + '><option value="">選んでください</option>' +
+      home.classes.map(function (c) { return '<option value="' + esc(c.id) + '"' + (c.id === form.classId ? ' selected' : '') + '>' + esc(c.name) + '</option>'; }).join('') + '</select>' +
+      '<label class="field" for="date">授業日</label><input type="date" id="date" min="' + today() + '" value="' + esc(form.date) + '"' + off() + '>' +
+      '<label class="field" for="comment">コメント（なくてもよい）</label><textarea id="comment" rows="3" maxlength="' + COMMENT_MAX + '"' + off() + '>' + esc(form.comment) + '</textarea>' +
+      '<button type="button" class="btn" id="create" data-do="create"' + off() + '>出欠アンケートを作る</button>';
+  }
+  h += '<h2>作った出欠アンケート</h2>';
+  h += home.rounds.length ? home.rounds.map(roundHtml).join('') : '<p>これからのアンケートはありません。</p>';
+  return h;
+}
+
+function homeHtml() {
+  var tabs = [];
+  if (home.canAnswer) tabs.push(['answer', '出欠を答える']);
+  if (home.canManage) tabs.push(['url', '生徒の出欠をとる']);
+  var h = tabs.length < 2 ? '' : '<div class="tabs">' + tabs.map(function (x) {
+    return '<button type="button" id="tab-' + x[0] + '" data-tab="' + x[0] + '" aria-pressed="' + (tab === x[0]) + '"' + off() + '>' + x[1] + '</button>';
+  }).join('') + '</div>';
+  return '<p class="notice">出欠の確認のために使います。<br>金曜日の午後4時までに答えてください。</p>' + h + (tab === 'answer' ? answerHtml() : urlHtml());
+}
+
+function render() {
+  var focused = document.activeElement && document.activeElement.id;
+  var status = document.getElementById('status');
+  status.className = message && message.error ? 'error' : '';
+  status.textContent = message ? message.text : '';
+
+  var app = document.getElementById('app');
+  if (view === 'home') app.innerHTML = homeHtml();
+  else if (view === 'loading') app.innerHTML = '<div class="state"><p>読み込んでいます…</p></div>';
+  else if (view === 'notLecturer') app.innerHTML = '<div class="state"><p>この画面は、講師とアシスタントが使います。使えないときはスタッフに連絡してください。</p></div>';
+  else app.innerHTML = '<div class="state"><p>' + (view === 'auth' ? 'LINE の確認ができませんでした。' : '読み込めませんでした。') +
+    '</p><button type="button" class="btn" data-do="retry">もう一度</button></div>';
+  if (focused) { var el = document.getElementById(focused); if (el && !el.disabled) el.focus({ preventScroll: true }); }
+}
+
+function say(text, error) { message = { text: text, error: !!error }; }
+
+
+async function send(body) {
+  sending = true;
+  say('送っています…');
+  render();
+  var res = await call(body);
+  sending = false;
+  if (res.ok) return res;
+  say(ERRORS[res.code] || ERRORS.error, true);
+  return null;
+}
+
+async function answer(i, choice) {
+  if (sending) return;
+  var lesson = home.lessons[i];
+  var status = ANSWER[choice];
+  var res = await send({ action: 'teacherAnswer', classId: lesson.classId, date: lesson.date, status: status });
+  if (res) {
+    lesson.mine = status;
+    say('送りました。' + lesson.className + ' ' + dayLabel(lesson.date) + '：' + ANSWER_LABEL[status]);
+  } else if (message.text === ERRORS.closed) lesson.state = 'closed';
+  render();
+}
+
+async function create() {
+  if (sending) return;
+  if (!form.classId || !form.date) { say('クラスと授業日を入れてください。', true); render(); return; }
+  var res = await send({ action: 'createRound', classId: form.classId, date: form.date, comment: form.comment });
+  if (res) {
+    var round = res.round;
+    home.rounds = home.rounds.filter(function (r) { return r.k !== round.k; }).concat(round)
+      .sort(function (x, y) { return (x.date + x.classId) < (y.date + y.classId) ? -1 : 1; });
+    form.comment = '';
+    shown = round.k;
+    editing = confirming = null;
+    say(res.created ? 'アンケートを作りました。下の文をコピーして、クラスのグループに貼ってください。' : 'このクラスと日付のアンケートは、すでにあります。下の文を使ってください。');
+  }
+  render();
+  if (res) quiet(function () { document.getElementById('msg').scrollIntoView({ block: 'center' }); });
+}
+
+async function save() {
+  if (sending || !editing) return;
+  var res = await send({ action: 'editComment', k: editing.k, comment: editing.comment });
+  if (res) {
+    home.rounds = home.rounds.map(function (r) { return r.k === res.round.k ? res.round : r; });
+    shown = res.round.k;
+    editing = null;
+    say('コメントを直しました。貼った文も直すときは、コピーし直してください。');
+  }
+  render();
+}
+
+async function cancel(k) {
+  if (sending) return;
+  var round = home.rounds.filter(function (r) { return r.k === k; })[0];
+  var res = await send({ action: 'cancelRound', k: k });
+  if (res) {
+    home.rounds = home.rounds.filter(function (r) { return r.k !== k; });
+    confirming = null;
+    say('取り消しました。' + round.className + ' ' + dayLabel(round.date));
+  }
+  render();
+}
+
+async function copy(k) {
+  var round = home.rounds.filter(function (r) { return r.k === k; })[0];
+  var done = false;
+  try { await navigator.clipboard.writeText(round.message); done = true; } catch (e) {
+    var box = document.getElementById('msg');
+    box.focus();
+    box.select();
+    done = !!quiet(function () { return document.execCommand('copy'); });
+  }
+  say(done ? 'コピーしました。' : 'コピーできませんでした。文を長押ししてコピーしてください。', !done);
+  render();
+}
+
+async function load() {
+  view = 'loading';
+  message = null;
+  render();
+  try {
+    await liff.init({ liffId: CONFIG.liffId });
+    if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return; }
+  } catch (e) {
+    view = 'loadFail';
+    render();
+    return;
+  }
+  var res = await call({ action: 'teacherHome' });
+  if (!res.ok) view = res.code === 'auth' || res.code === 'notLecturer' ? res.code : 'loadFail';
+  else {
+    view = 'home';
+    home = res;
+    tab = home.canAnswer ? 'answer' : 'url';
+  }
+  render();
+}
+
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('button');
+  if (!b || sending) return;
+  if (b.dataset.tab) { tab = b.dataset.tab; message = null; render(); return; }
+  if (b.dataset.answer) { answer(Number(b.dataset.i), b.dataset.answer); return; }
+  var k = b.dataset.k;
+  switch (b.dataset.do) {
+    case 'create': create(); break;
+    case 'show': shown = shown === k ? null : k; message = null; render(); break;
+    case 'copy': copy(k); break;
+    case 'edit':
+      editing = { k: k, comment: home.rounds.filter(function (r) { return r.k === k; })[0].comment };
+      confirming = null; message = null; render(); document.getElementById('edit').focus(); break;
+    case 'save': save(); break;
+    case 'ask': confirming = k; editing = null; message = null; render(); break;
+    case 'cancel': cancel(k); break;
+    case 'stop': editing = confirming = null; message = null; render(); break;
+    case 'retry':
+      if (view === 'auth') { quiet(function () { if (!liff.isInClient()) liff.logout(); }); location.reload(); }
+      else load();
+      break;
+  }
+});
+document.addEventListener('input', function (e) {
+  if (e.target.id === 'comment') form.comment = e.target.value;
+  else if (e.target.id === 'edit' && editing) editing.comment = e.target.value;
+  else if (e.target.id === 'date') form.date = e.target.value;
+});
+document.addEventListener('change', function (e) {
+  if (e.target.id !== 'class') return;
+  form.classId = e.target.value;
+  form.date = defaultDate(form.classId);
+  message = null;
+  render();
+});
+
+load();
+</script>
+</body>
+</html>

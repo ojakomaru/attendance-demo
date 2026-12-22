@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; img-src 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>出欠アプリ 体験版</title>
+<style>
+body { margin: 0; background: #F8F4F1; color: #301D10; font: 1rem/1.8 "Avenir Next", Avenir, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif; }
+main { max-width: 420px; margin: 0 auto; padding: 24px 16px 32px; }
+h1 { font-size: 1.5rem; color: #A34A21; margin: 0 0 16px; }
+.note { background: #F2E5E4; padding: 12px 16px; font-size: 0.875rem; }
+a.btn, button { display: block; box-sizing: border-box; width: 100%; min-height: 48px; margin: 16px 0 4px; padding: 10px 16px; font: inherit; font-weight: bold; text-align: center; text-decoration: none; border-radius: 100px; border: 1px solid #A34A21; }
+a.btn { background: #A34A21; color: #F8F4F1; }
+button { background: transparent; color: #7C492F; }
+p.hint { font-size: 0.875rem; color: #625348; margin: 0 0 8px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>出欠アプリ 体験版</h1>
+  <p class="note">言葉と操作を見てもらうためのページです。クラスも人の名前も架空です。<br>どこにも送られません。入れた内容は、この端末のブラウザの中だけに残ります。本物の名前は入れないでください。</p>
+  <a class="btn" href="teacher/">先生の画面</a>
+  <p class="hint">出欠を答える、生徒の出欠アンケートを作る。本番では LINE の中で開きます。</p>
+  <a class="btn" href="student/?k=sample">生徒の画面</a>
+  <p class="hint">名前を入れて、出席かお休みを答える。本番ではクラスのグループに貼った URL から開きます。</p>
+  <button type="button" id="reset">最初に戻す</button>
+  <p class="hint" id="done" role="status"></p>
+</main>
+<script src="demo.js"></script>
+<script>
+document.getElementById('reset').addEventListener('click', function () {
+  window.demoReset();
+  document.getElementById('done').textContent = '最初の状態に戻しました。';
+});
+</script>
+</body>
+</html>
