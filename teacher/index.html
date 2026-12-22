@@ -56,6 +56,9 @@ h2 { font: 600 var(--text-l)/var(--leading-tight) var(--font-heading); color: va
 .choice:disabled[aria-pressed="true"] { border-color: var(--color-text-muted); color: var(--color-text); }
 label.field { display: block; margin: var(--space-3) 0 var(--space-1); font-weight: bold; }
 select, input[type="date"], textarea { width: 100%; min-height: var(--tap-min); font: inherit; color: inherit; padding: var(--space-2); background: var(--color-field); border: 0; border-bottom: var(--border-w) solid var(--color-line-input); border-radius: 0; }
+
+input[type="date"] { display: block; min-width: 0; -webkit-appearance: none; appearance: none; }
+input[type="date"]::-webkit-date-and-time-value { min-height: 1.8em; margin: 0; text-align: left; }
 textarea { resize: vertical; }
 textarea[readonly] { background: var(--color-surface-soft); font-size: var(--text-s); margin-top: var(--space-3); }
 .btn { display: block; width: 100%; min-height: var(--tap-min); margin-top: var(--space-3); font: inherit; font-weight: bold; border-radius: var(--radius-pill); border: var(--border-w) solid var(--color-primary); background: var(--color-primary); color: var(--color-bg); }
@@ -148,7 +151,7 @@ async function call(body) {
 
 function answerHtml() {
   if (!home.lessons.length) return '<p>答える授業がありません。</p>';
-  return '<p class="hint">出る・休むを押すと、その場で送ります。</p>' +
+  return '<p class="hint">出る・休むを押すと、その場で送信します。</p>' +
     home.lessons.map(function (l, i) {
       var open = l.state === 'open';
       var h = '<div class="card"><p class="when">' + dayLabel(l.date) + '</p><p class="class-name">' + esc(l.className) + '</p>';
@@ -369,7 +372,10 @@ document.addEventListener('change', function (e) {
   form.classId = e.target.value;
   form.date = defaultDate(form.classId);
   message = null;
-  render();
+  document.getElementById('date').value = form.date;
+  var status = document.getElementById('status');
+  status.className = '';
+  status.textContent = '';
 });
 
 load();
