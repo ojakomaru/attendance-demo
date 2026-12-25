@@ -92,8 +92,7 @@ textarea[readonly] { background: var(--color-surface-soft); font-size: var(--tex
 var CONFIG = window.ATTENDANCE_CONFIG || {};
 var COMMENT_MAX = 200;
 var DAYS = ['日', '月', '火', '水', '木', '金', '土'];
-var ANSWER = { yes: '出席', no: '欠席' }; // 受け口に送る値
-var ANSWER_LABEL = { '出席': '出る', '欠席': '休む' };
+var ANSWER = { yes: '出席', no: '欠席' }; // 受け口に送る値。画面にも同じ言葉を出す
 var ERRORS = {
   network: '送信できませんでした。もう一度ためしてください。',
   error: '送信できませんでした。もう一度ためしてください。続くときはスタッフに連絡してください。',
@@ -152,13 +151,13 @@ async function call(body) {
 
 function answerHtml() {
   if (!home.lessons.length) return '<p>答える授業がありません。</p>';
-  return '<p class="hint">出る・休むを押すと、その場で送信します。</p>' +
+  return '<p class="hint">出席・欠席を押すと、その場で送信します。</p>' +
     home.lessons.map(function (l, i) {
       var open = l.state === 'open';
       var h = '<div class="card"><p class="when">' + dayLabel(l.date) + '</p><p class="class-name">' + esc(l.className) + '</p>';
       h += '<div class="pair">' + ['yes', 'no'].map(function (v) {
         return '<button type="button" id="a' + i + v + '" class="choice ' + v + '" data-answer="' + v + '" data-i="' + i + '" aria-pressed="' + (l.mine === ANSWER[v]) + '"' +
-          (sending || !open ? ' disabled' : '') + '>' + ANSWER_LABEL[ANSWER[v]] + '</button>';
+          (sending || !open ? ' disabled' : '') + '>' + ANSWER[v] + '</button>';
       }).join('') + '</div>';
       h += '<p class="hint">' + (open ? dayLabel(l.until) + ' 午後4時まで' : '締め切りました。直すときはスタッフに連絡してください。') + '</p>';
       return h + '</div>';
@@ -262,7 +261,7 @@ async function answer(i, choice) {
   var res = await send({ action: 'teacherAnswer', classId: lesson.classId, date: lesson.date, status: status });
   if (res) {
     lesson.mine = status;
-    say('送信しました。' + lesson.className + ' ' + dayLabel(lesson.date) + '：' + ANSWER_LABEL[status]);
+    say('送信しました。' + lesson.className + ' ' + dayLabel(lesson.date) + '：' + status);
   } else if (message.text === ERRORS.closed) lesson.state = 'closed';
   render();
 }
