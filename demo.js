@@ -29,8 +29,9 @@
 
   var store = null;
   try { store = JSON.parse(window.localStorage.getItem(SHEETS_KEY)); } catch (e) { store = null; }
-  var fresh = !store || store.week !== monday; // 週が変わったら、架空の授業日を作り直す
-  if (fresh) store = { week: monday, books: {} };
+  var SAMPLE = 2; // 下の見本の授業を変えたら、1つ増やす
+  var fresh = !store || store.week !== monday || store.sample !== SAMPLE; // 週か見本が変わったら、架空の授業を作り直す
+  if (fresh) store = { week: monday, sample: SAMPLE, books: {} };
   var books = store.books;
   function save() { try { window.localStorage.setItem(SHEETS_KEY, JSON.stringify(store)); } catch (e) { /* 残せなくても、開いている間は動く */ } }
 
@@ -858,10 +859,17 @@ function cancelRound_(req, now) {
 
 
 function roundInfo_(req, now) {
-  var round = findRound_(req.k);
-  var state = roundState_(round, now);
+  var all = readRounds_();
+  var opened = all.filter(function (r) { return r.token === str_(req.k); })[0] || null;
+  var state = roundState_(opened, now);
   if (state !== 'open') return { state: state };
-  return { state: state, className: round.className, date: round.date, comment: round.comment, people: deviceNames_(req.device) };
+  var others = all.filter(function (r) { return r.token !== opened.token && roundState_(r, now) === 'open'; })
+    .sort(function (x, y) { return (x.date + x.classId) < (y.date + y.classId) ? -1 : 1; });
+  return {
+    state: state,
+    rounds: [opened].concat(others).map(function (r) { return { k: r.token, className: r.className, date: r.date, comment: r.comment }; }),
+    people: deviceNames_(req.device),
+  };
 }
 
 
@@ -1385,6 +1393,10 @@ function collectSchedule_(now) {
     appendRow_(roundSheet_(), roundRow_({
       token: 'sample', classId: 'C901', className: 'サンプル中級', date: saturday,
       comment: 'きょうかしょを もってきてください。\nPlease bring your textbook.',
+      staffId: 'T901', createdAt: new Date().toISOString(), state: ROUND_ACTIVE
+    }));
+    appendRow_(roundSheet_(), roundRow_({ // 掛け持ちの生徒が、1つの画面で2クラスを答える見本
+      token: 'sample2', classId: 'C902', className: 'サンプル初級', date: addDays(saturday, 1), comment: '',
       staffId: 'T901', createdAt: new Date().toISOString(), state: ROUND_ACTIVE
     }));
     save();

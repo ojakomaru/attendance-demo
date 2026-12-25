@@ -50,8 +50,10 @@ legend { font-weight: bold; padding: 0; }
 .check { display: flex; gap: var(--space-3); align-items: center; min-height: var(--tap-min); padding: var(--space-2) var(--space-3); margin: var(--space-2) 0; background: var(--color-surface); border: var(--border-w-select) solid var(--color-line-input); overflow-wrap: anywhere; }
 .check:has(input:checked) { border-color: var(--color-primary); }
 .check input { accent-color: var(--color-primary); width: 20px; height: 20px; flex: none; }
-.choices { margin-top: var(--space-4); }
-.choice { display: block; width: 100%; min-height: 64px; margin-bottom: var(--space-3); font: inherit; font-size: var(--text-l); font-weight: bold; border-radius: var(--radius-pill); border: var(--border-w-select) solid; background: var(--color-surface); }
+.who { margin-bottom: var(--space-4); }
+.others { font: 600 var(--text-l)/var(--leading-tight) var(--font-heading); color: var(--color-heading); margin: var(--space-5) 0 0; }
+.choices { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); margin-top: var(--space-4); }
+.choice { min-height: 64px; padding: var(--space-1); font: inherit; font-size: var(--text-l); font-weight: bold; border-radius: var(--radius-pill); border: var(--border-w-select) solid; background: var(--color-surface); }
 .choice.yes { color: var(--color-yes); border-color: var(--color-yes); }
 .choice.no { color: var(--color-no); border-color: var(--color-no); }
 .choice.yes[aria-pressed="true"] { background: var(--color-yes); color: var(--app-white); }
@@ -61,7 +63,9 @@ legend { font-weight: bold; padding: 0; }
 .hint { color: var(--color-text-muted); font-size: var(--text-s); margin: var(--space-2) 0; }
 #status:empty { display: none; }
 #status { background: var(--color-surface-soft); padding: var(--space-3) var(--space-4); margin-bottom: var(--space-3); font-weight: bold; overflow-wrap: anywhere; }
-#status.error { color: var(--color-error); }
+#status.error, .result.error { color: var(--color-error); }
+#status.in-card { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); }
+.result { margin-top: var(--space-3) !important; font-weight: bold; overflow-wrap: anywhere; }
 .state { text-align: center; padding: var(--space-6) 0; }
 .state h2 { font: 600 var(--text-l)/var(--leading-tight) var(--font-heading); color: var(--color-heading); }
 .btn { display: block; width: 100%; min-height: var(--tap-min); font: inherit; font-weight: bold; border-radius: var(--radius-pill); border: var(--border-w) solid var(--color-primary); background: var(--color-primary); color: var(--color-bg); }
@@ -94,6 +98,8 @@ var T = {
   whoQ:      ['Who is answering?', 'だれの{答|こた}えですか'],
   nameIs:    ['Name: {n}', '{名前|なまえ}：{n}'],
   back:      ['Back', 'もどる'],
+  others:    ['Other classes', 'ほかのクラス'],
+  othersHint: ['If you also join any of these classes, please answer here.', 'このクラスにも{参加|さんか}する{人|ひと}は、ここで{答|こた}えてください。'],
   yes:       ['Attend', '{参加|さんか}する'],
   no:        ['Absent', '{参加|さんか}しない'],
   sent:      ['Sent. {n}: {a}', '{送信|そうしん}しました。{n}：{a}'],
@@ -121,15 +127,15 @@ var LANG_KEY = 'demo_attendance_lang';
 var API = (window.ATTENDANCE_CONFIG || {}).apiUrl;
 
 var view = 'loading';   // loading / form / loadFail / closed / ended / cancelled / unknown
-var info = null;        // クラス名・授業日・コメント
+var rounds = [];        // 受付中の授業（k・クラス名・授業日・コメント）。先頭が、開いた URL の授業。断られたら state が付く
 var device = '';        // 端末の合言葉
 var people = [];        // この端末に覚えさせた名前
 var selected = '';
 var adding = false;     // 名前を入れ直す（名簿にいないと断られたときなど）
 var typed = '';
-var sentBy = {};        // この画面を開いてから送った答え（名前ごと）
+var sentBy = {};        // この画面を開いてから送った答え（名前と授業ごと。answerKey）
 var sending = false;
-var message = null;     // { key, error, name, answer }
+var message = null;     // { key, error, name, answer, k }。k があれば、その授業のカードの中に出す
 var lang = 0;
 
 function quiet(f) { try { return f(); } catch (e) { return null; } }
@@ -210,32 +216,43 @@ function dateLabel(date) {
 function needsName() { return adding || !people.length; }
 function off() { return sending ? ' disabled' : ''; }
 
-function formHtml() {
-  var h = '<p class="notice">' + t('purpose') + '<br>' + t('deadline') + '</p>';
-  h += '<div class="card"><p class="when">' + dateLabel(info.date) + '</p><p class="class-name">' + esc(info.className) + '</p>' +
-    (info.comment ? '<p class="comment">' + esc(info.comment) + '</p>' : '') + '</div>';
+function answerKey(name, k) { return k + '\n' + name; }
 
+function messageHtml() {
+  return fill(message.key, { n: esc(message.name || ''), a: message.answer ? t(message.answer) : '' });
+}
+
+function whoHtml() {
   if (needsName()) {
-    h += '<label class="field" for="name">' + t('nameQ') + '</label>' +
-      '<input type="text" id="name" maxlength="50" autocomplete="off" value="' + esc(typed) + '"' + off() + '>';
-    if (people.length) h += '<button type="button" class="link" data-do="back"' + off() + '>' + t('back') + '</button>';
-  } else {
-    if (people.length === 1) {
-      h += '<p>' + fill('nameIs', { n: '<b>' + esc(people[0]) + '</b>' }) + '</p>';
-    } else {
-      h += '<fieldset><legend>' + t('whoQ') + '</legend>' + people.map(function (name, i) {
-        return '<label class="check"><input type="radio" name="who" value="' + i + '"' + (name === selected ? ' checked' : '') + off() + '><span>' + esc(name) + '</span></label>';
-      }).join('') + '</fieldset>';
-    }
+    return '<label class="field" for="name">' + t('nameQ') + '</label>' +
+      '<input type="text" id="name" maxlength="50" autocomplete="off" value="' + esc(typed) + '"' + off() + '>' +
+      (people.length ? '<button type="button" class="link" data-do="back"' + off() + '>' + t('back') + '</button>' : '');
   }
+  if (people.length === 1) return '<p>' + fill('nameIs', { n: '<b>' + esc(people[0]) + '</b>' }) + '</p>';
+  return '<fieldset><legend>' + t('whoQ') + '</legend>' + people.map(function (name, i) {
+    return '<label class="check"><input type="radio" name="who" value="' + i + '"' + (name === selected ? ' checked' : '') + off() + '><span>' + esc(name) + '</span></label>';
+  }).join('') + '</fieldset>';
+}
 
-  var mine = needsName() ? '' : sentBy[selected];
-  h += '<div class="choices">' + ['yes', 'no'].map(function (v) {
-    return '<button type="button" class="choice ' + v + '" data-answer="' + v + '" aria-pressed="' + (mine === v) + '"' +
+function cardHtml(round, i) {
+  var h = '<div class="card"><p class="when">' + dateLabel(round.date) + '</p><p class="class-name" id="class' + i + '">' + esc(round.className) + '</p>' +
+    (round.comment ? '<p class="comment">' + esc(round.comment) + '</p>' : '');
+  if (round.state) return h + '<p class="result">' + t(round.state) + '</p></div>';
+  var mine = needsName() ? '' : sentBy[answerKey(selected, round.k)];
+  h += '<div class="choices" role="group" aria-labelledby="class' + i + '">' + ['yes', 'no'].map(function (v) {
+    return '<button type="button" class="choice ' + v + '" data-answer="' + v + '" data-round="' + i + '" aria-pressed="' + (mine === v) + '"' +
       off() + '>' + t(v) + '</button>';
   }).join('') + '</div>';
+  if (message && message.k === round.k) h += '<p class="result' + (message.error ? ' error' : '') + '" aria-hidden="true">' + messageHtml() + '</p>';
   if (mine) h += '<p class="hint">' + t('change') + '</p>';
-  return h;
+  return h + '</div>';
+}
+
+function formHtml() {
+  return '<p class="notice">' + t('purpose') + '<br>' + t('deadline') + '</p>' +
+    '<div class="who">' + whoHtml() + '</div>' + cardHtml(rounds[0], 0) +
+    (rounds.length > 1 ? '<h2 class="others">' + t('others') + '</h2><p class="hint">' + t('othersHint') + '</p>' : '') +
+    rounds.slice(1).map(function (r, i) { return cardHtml(r, i + 1); }).join('');
 }
 
 function render() {
@@ -244,10 +261,8 @@ function render() {
   document.getElementById('lang').innerHTML = lang ? 'English' : ruby('{日本語|にほんご}');
 
   var status = document.getElementById('status');
-  status.className = message && message.error ? 'error' : '';
-  status.innerHTML = !message ? '' : fill(message.key, {
-    n: esc(message.name || ''), a: message.answer ? t(message.answer) : ''
-  });
+  status.className = !message ? '' : message.k ? 'in-card' : message.error ? 'error' : '';
+  status.innerHTML = message ? messageHtml() : '';
 
   var app = document.getElementById('app');
   if (view === 'form') app.innerHTML = formHtml();
@@ -261,8 +276,8 @@ function say(key, error, extra) {
 }
 
 
-function refused(code, who) {
-  if (STATES.indexOf(code) >= 0) { view = code; message = null; return; }
+function refused(code, who, round) {
+  if (STATES.indexOf(code) >= 0) { round.state = code; say(code, true, { k: round.k }); return; }
   if (code === 'device') { // その人を覚えていない：その人だけを外して、名前を入れ直してもらう
     people = people.filter(function (n) { return n !== who; });
     selected = '';
@@ -272,25 +287,25 @@ function refused(code, who) {
     return;
   }
   if (code === 'contact') { adding = true; typed = ''; say('contact', true); return; } // 名簿にいない人・却下した名前
-  if (code === 'tooMany') { say('contact', true); return; }
+  if (code === 'tooMany') { say('contact', true, { k: round.k }); return; }
   if (code === 'name') { say('badName', true); return; }
-  say('failed', true);
+  say('failed', true, { k: round.k });
 }
 
-async function send(choice) {
+async function send(choice, round) {
   if (sending) return;
   var newName = needsName() ? typed.trim() : '';
   if (needsName() && !newName) { say('needName', true); render(); document.getElementById('name').focus(); return; }
-  if (!needsName() && !selected) { say('needPick', true); render(); return; }
+  if (!needsName() && !selected) { say('needPick', true); render(); window.scrollTo(0, 0); return; }
 
   sending = true;
-  say('sending');
+  say('sending', false, { k: round.k });
   render();
 
   var res;
   var who = selected;
   if (newName) {
-    res = await call({ action: 'register', k: token(), name: newName, device: device });
+    res = await call({ action: 'register', k: round.k, name: newName, device: device });
     if (res.ok) {
       if (res.device !== device) { people = []; sentBy = {}; device = res.device; saveDevice(device); }
       if (people.indexOf(res.who) < 0) people.push(res.who);
@@ -300,16 +315,16 @@ async function send(choice) {
     }
   }
   if (!res || res.ok) {
-    res = await call({ action: 'answer', k: token(), device: device, who: who, status: ANSWER[choice] });
+    res = await call({ action: 'answer', k: round.k, device: device, who: who, status: ANSWER[choice] });
     if (res.ok) {
-      sentBy[who] = choice;
-      say('sent', false, { name: who, answer: choice });
+      sentBy[answerKey(who, round.k)] = choice;
+      say('sent', false, { name: who, answer: choice, k: round.k });
     }
   }
   sending = false;
-  if (!res.ok) refused(res.code, who);
+  if (!res.ok) refused(res.code, who, round);
   render();
-  window.scrollTo(0, 0);
+  if (!message.k) window.scrollTo(0, 0); // 名前の欄と案内は上にある
 }
 
 function token() { return new URLSearchParams(location.search).get('k') || ''; }
@@ -325,7 +340,7 @@ async function load() {
   else if (res.state !== 'open') view = STATES.indexOf(res.state) >= 0 ? res.state : 'unknown';
   else {
     view = 'form';
-    info = res;
+    rounds = res.rounds;
     people = res.people || [];
     selected = people.length === 1 ? people[0] : '';
   }
@@ -336,8 +351,8 @@ document.addEventListener('click', function (e) {
   var b = e.target.closest('button');
   if (!b) return;
   if (b.id === 'lang') { lang = 1 - lang; quiet(function () { localStorage.setItem(LANG_KEY, String(lang)); }); render(); }
-  else if (b.dataset.answer) send(b.dataset.answer);
-  else if (b.dataset.do === 'back') { adding = false; typed = ''; message = null; render(); }
+  else if (b.dataset.answer) send(b.dataset.answer, rounds[Number(b.dataset.round)]);
+  else if (b.dataset.do === 'back') { adding = false; typed = ''; message = null; selected = people.length === 1 ? people[0] : ''; render(); }
   else if (b.dataset.do === 'retry') load();
 });
 document.addEventListener('input', function (e) { if (e.target.id === 'name') typed = e.target.value; });
